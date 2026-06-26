@@ -1,0 +1,76 @@
+name: Terraform
+
+run-name: >-
+  ${{ 
+    (github.event_name == 'workflow_dispatch' && '📜 <TF-PLAN> ⚠️ MANUAL RUN ⚠️') ||
+    (github.event_name == 'push' && format('🚀 <TF-APPLY> {0}', github.event.head_commit.message)) ||
+    (github.event_name == 'pull_request' && format('📜 <TF-PLAN> {0}', github.event.pull_request.title))
+  }}
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+    paths:
+      - terraform/**
+  push:
+    branches: [main]
+    paths:
+      - terraform/**
+  workflow_dispatch:
+    inputs:
+      tf_log:
+        description: Terraform log level
+        required: false
+        type: choice
+        options:
+          - TRACE
+          - DEBUG
+          - INFO
+          - WARN
+          - ERROR
+        default: ERROR
+
+permissions:
+  actions: read # Required to download repository artifact.
+  checks: write # Required to add status summary.
+  contents: read # Required to checkout repository.
+  id-token: write # Required to authenticate via OIDC.
+  pull-requests: write # Required to add PR comment and label.
+
+env:
+  TF_ACTION: ${{ github.event_name == 'push' && 'apply' || 'plan' }}
+  TF_LOG: ${{ inputs.tf_log }}
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Required to pull TF modules from private repositories
+      - name: Configure SSH agent 
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PRIVATE_REPO_SSH_KEY }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup TF
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Provision TF
+        uses: devsectop/tf-via-pr@v12.1.0
+        with:
+          working-directory: terraform
+          command: ${{ env.TF_ACTION }}
+          arg-lock: ${{ env.TF_ACTION == 'apply' }}
+        env:
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
