@@ -14,6 +14,7 @@ Use this table before reading the whole repository.
 | Docker build/push cache behavior | `docs/patterns/docker-build-push.md` | `examples/terraform/workflows/docker_build_push.yml` |
 | Old workflow-run cleanup | `docs/patterns/workflow-run-cleanup.md` | `examples/terraform/workflows/delete_workflows.yml` |
 | GitHub repo provisioning | `docs/patterns/github-repo-provisioning.md` | `examples/terraform/provisioning/` |
+| Verify complete original source content | `sources/` | `sources/gha-workflows-cdk/`, `sources/gha-workflows-tf/` |
 
 ## Editing Rules
 
@@ -27,7 +28,8 @@ Use this table before reading the whole repository.
 
 | Imported from | Stored here |
 | --- | --- |
+| Complete tracked contents of `gha-workflows-cdk` | `sources/gha-workflows-cdk/` |
+| Complete tracked contents of `gha-workflows-tf` | `sources/gha-workflows-tf/` |
 | `gha-workflows-cdk/.workflows/rust-cdk-cicd.yml` | `examples/cdk/rust-cdk-cicd.yml` |
 | `gha-workflows-tf/.github/workflows/*.yml` | `examples/terraform/workflows/` |
 | `gha-workflows-tf/repositories.yaml` and `terraform/*.tf` | `examples/terraform/provisioning/` |
-
