@@ -1,11 +1,10 @@
-# Agent Guide
+# AGENTS.md
 
-This repository is a knowledge base for IaC-focused GitHub Actions workflow patterns.
+This repository is a reference library of copyable GitHub Actions workflow patterns.
 
-Use the root `README.md` to choose a workflow, then inspect only the matching file under `examples/`. Read `raw/` only when complete provenance or historical behavior matters.
-
-- Keep `README.md` as the single navigation surface and keep examples grouped by their existing domains.
-- Preserve imports under `raw/` and their provenance. Curated examples may simplify them but must not silently change behavior.
-- Verify current upstream documentation before updating action or provider versions, or claims about GitHub, AWS, or Terraform behavior.
-- Document intentionally incomplete or environment-specific examples in `README.md`.
-- Do not add credentials, organization-specific runner labels, account IDs, private repository details, or other unsanitized source data.
+- Keep `README.md` as the single navigation table pointing to `examples/`.
+- Every workflow file under `examples/` must pass `actionlint` and `biome check .` as enforced by `.github/workflows/ci.yml`.
+- Keep top-level `permissions: { contents: read }` and scope write or `id-token: write` permissions to individual jobs; set `persist-credentials: false` on `actions/checkout`.
+- Verify upstream action and provider releases before bumping versions; never leave broken paths, dead triggers, or duplicate steps in examples.
+- Never commit credentials, account IDs, organization-specific runner labels, or private repository details.
+- Write one sentence or paragraph per line in Markdown and never hard-wrap prose. Biome formats Markdown and YAML (`biome check --write .`).

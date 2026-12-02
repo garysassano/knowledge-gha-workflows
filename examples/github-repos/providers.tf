@@ -1,8 +1,10 @@
 terraform {
+  required_version = ">= 1.10"
+
   required_providers {
     github = {
-      version = "6.2.1"
       source  = "integrations/github"
+      version = "~> 6.13"
     }
   }
 }

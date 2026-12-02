@@ -1,10 +1,10 @@
-name: Terraform
+name: Terraform (PR merge apply)
 
 run-name: >-
-  ${{ 
-    (github.event_name == 'workflow_dispatch' && '📜 <TF-PLAN> ⚠️ MANUAL RUN ⚠️') ||
-    (github.event.pull_request.merged && format('🚀 <TF-APPLY> {0}', github.event.pull_request.title)) ||
-    (!github.event.pull_request.merged && format('📜 <TF-PLAN> {0}', github.event.pull_request.title))
+  ${{
+    (github.event_name == 'workflow_dispatch' && 'Terraform plan (manual)') ||
+    (github.event.pull_request.merged && format('Terraform apply: {0}', github.event.pull_request.title)) ||
+    format('Terraform plan: {0}', github.event.pull_request.title)
   }}
 
 on:
@@ -12,7 +12,7 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, closed]
     paths:
-      - terraform/**
+      - "terraform/**"
   workflow_dispatch:
     inputs:
       tf_log:
@@ -28,30 +28,46 @@ on:
         default: ERROR
 
 permissions:
-  actions: read # Required to download repository artifact.
-  checks: write # Required to add status summary.
-  contents: read # Required to checkout repository.
-  pull-requests: write # Required to add PR comment and label.
+  contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !github.event.pull_request.merged }}
 
 env:
-  TF_ACTION: ${{ github.event.pull_request.merged && 'apply' || 'plan' }}
-  TF_LOG: ${{ inputs.tf_log }}
+  TF_ACTION: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged && 'apply' || 'plan' }}
+  TF_LOG: ${{ inputs.tf_log || 'ERROR' }}
 
 jobs:
   terraform:
+    if: github.event_name != 'pull_request' || github.event.action != 'closed' || github.event.pull_request.merged
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: write
+      contents: read
+      id-token: write
+      pull-requests: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-      
-      - name: Setup TF
-        uses: hashicorp/setup-terraform@v3
+        uses: actions/checkout@v7
         with:
-          terraform_version: 1.9.8
+          persist-credentials: false
 
-      - name: Provision TF
-        uses: devsectop/tf-via-pr@v12.1.0
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.2"
+
+      - name: Provision Terraform
+        uses: devsectop/tf-via-pr@v13
         with:
           working-directory: terraform
           command: ${{ env.TF_ACTION }}

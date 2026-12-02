@@ -1,58 +1,24 @@
-# Knowledge: IaC GitHub Actions Workflows
+# Knowledge: GitHub Actions Workflows
 
-Agent-oriented reference notes and copyable examples for GitHub Actions workflows that build, validate, deploy, or maintain infrastructure-as-code systems.
+Agent-oriented reference notes and copyable, `actionlint`-verified examples for GitHub Actions workflows covering IaC deployments (CDK, Terraform), container builds, and repository maintenance.
 
-## How To Navigate
+Maintenance rules for agents are in [AGENTS.md](AGENTS.md).
 
-Use `examples/` for short, copyable current examples. Use `raw/` when you need complete original source content or older Terraform workflow revisions.
+## Examples
 
-| Need | Start with | What you will find |
-| --- | --- | --- |
-| CDK deploy pipeline with Rust Lambda/UI builds | [`examples/cdk/rust-cdk-cicd.yml`](examples/cdk/rust-cdk-cicd.yml) | RunsOn runners, Rust/Zig setup, `cargo lambda`, Trunk UI build, artifact download, CDK diff/deploy |
-| Terraform plan/apply variants | [`examples/terraform/`](examples/terraform/) | PR plan, push-to-main apply, manual plan/apply, scheduled-apply expression support |
-| Docker image build and push | [`examples/docker/build-push.yml`](examples/docker/build-push.yml) | Buildx, ECR login, `type=gha` cache, and registry cache examples |
-| Delete old workflow runs | [`examples/maintenance/delete-workflows.yml`](examples/maintenance/delete-workflows.yml) | Manual cleanup with retention inputs, filters, and dry-run support |
-| Provision GitHub repos with Terraform | [`examples/github-repos/`](examples/github-repos/) | YAML-driven `github_repository` and `github_branch_protection` resources |
-| Compare with original source repos | [`raw/`](raw/) | Complete tracked imports from `gha-workflows-cdk` and `gha-workflows-tf` |
-
-## IaC Example Selection
-
-| Domain | Requirement | Prefer | Notes |
-| --- | --- | --- | --- |
-| CDK | Build Rust artifacts before CDK deploy | `examples/cdk/rust-cdk-cicd.yml` | Copy to `.github/workflows/` and align `paths`, repo directories, environments, and AWS role variables. |
-| Terraform | Apply when a PR closes merged | `examples/terraform/pr-merge-apply.yml` | Minimal `devsectop/tf-via-pr` variant tied to `pull_request.closed`. |
-| Terraform | Apply after merged code lands on `main` | `examples/terraform/push-main-apply.yml` | Adds AWS OIDC and SSH agent setup for private modules. |
-| Terraform | Let operators manually choose plan or apply | `examples/terraform/manual-plan-apply.yml` | Adds `workflow_dispatch.inputs.tf_action`. |
-| Terraform | Add scheduled apply behavior | `examples/terraform/scheduled-apply.yml` | Contains scheduled-run expressions, but the imported file does not define an `on.schedule` trigger. |
-| Docker | Compare Docker cache approaches | `examples/docker/build-push.yml` | Shows both GHA cache and ECR registry cache; usually keep one in a live workflow. |
-| Maintenance | Remove old workflow runs | `examples/maintenance/delete-workflows.yml` | Keep manual dispatch and dry-run support because deletion is destructive. |
-| GitHub repos | Manage repositories as code | `examples/github-repos/` | Confirm GitHub provider version, token permissions, and branch-protection policy before applying. |
-
-## Complete Raw Imports
-
-| Path | Preserves |
-| --- | --- |
-| `raw/cdk/README.md` | Original `gha-workflows-cdk` README |
-| `raw/cdk/cicd.yml` | Original `gha-workflows-cdk/.workflows/rust-cdk-cicd.yml` |
-| `raw/terraform/README.md` | Original `gha-workflows-tf` README |
-| `raw/terraform/workflows/` | Current original Terraform, Docker, and cleanup workflows |
-| `raw/terraform/old/` | Older Terraform workflow revisions from `.github/workflows_old/` |
-| `raw/terraform/repos/` | Original `repositories.yaml` and Terraform repository provisioning files |
+| Domain       | Requirement                                                  | Start with                                                                             | Highlights                                                                                                                                     |
+| ------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| CDK          | Build Rust Lambda + Trunk UI artifacts, then CDK diff/deploy | [examples/cdk/rust-cdk-cicd.yml](examples/cdk/rust-cdk-cicd.yml)                       | RunsOn runners, Zig 0.16, `cargo lambda`, Trunk UI, Node 24 + pnpm 11, AWS OIDC, least-privilege per-job permissions                           |
+| Terraform    | Plan on PR, apply when the PR closes merged                  | [examples/terraform/pr-merge-apply.yml](examples/terraform/pr-merge-apply.yml)         | Minimal `devsectop/tf-via-pr@v13` workflow tied to `pull_request.closed`, AWS OIDC, state-safe `concurrency`                                   |
+| Terraform    | Plan on PR, apply on push to `main`, plus manual plan/apply  | [examples/terraform/push-main-apply.yml](examples/terraform/push-main-apply.yml)       | Adds `workflow_dispatch` (`plan`/`apply` + `tf_log`), optional SSH agent for private modules, optional commented `schedule` drift check        |
+| Docker       | Reusable ECR build and push workflow                         | [examples/docker/build-push.yml](examples/docker/build-push.yml)                       | `workflow_call`, AWS OIDC, ECR login, Buildx v4, GHA cache (with commented ECR registry cache alternative)                                     |
+| Maintenance  | Prune old workflow runs safely                               | [examples/maintenance/delete-workflows.yml](examples/maintenance/delete-workflows.yml) | Manual dispatch, `dry_run` defaults to `true`, retention days, minimum runs, state and conclusion filters                                      |
+| GitHub repos | Provision GitHub repositories with Terraform                 | [examples/github-repos/](examples/github-repos/main.tf)                                | YAML-driven `github_repository` + `github_branch_protection` using `integrations/github ~> 6.13` and squash-only `PR_TITLE`/`PR_BODY` defaults |
 
 ## Copy Checklist
 
-1. Copy only the example file or directory that matches the target workflow.
-2. Replace placeholder names, paths, regions, role names, runner labels, and environment names.
-3. Check `permissions:` against the actions and credentials used by the chosen workflow.
-4. Decide which event is allowed to apply infrastructure: `push`, `pull_request.closed`, `workflow_dispatch`, or `schedule`.
-5. Verify current action and Terraform provider versions before production use.
-
-## Caveats
-
-- The CDK workflow source came from `.workflows/`; live GitHub Actions workflows usually belong under `.github/workflows/`.
-- The CDK workflow path filter references `.workflows/cdk-rust-deploy.yml`, while the curated example file is `examples/cdk/rust-cdk-cicd.yml`.
-- The Terraform examples assume Terraform lives under `terraform/`.
-- `push-main-apply.yml` through `scheduled-apply.yml` assume AWS OIDC and `secrets.PRIVATE_REPO_SSH_KEY`.
-- Cloudflare appears as `TF_VAR_cloudflare_api_token` in some Terraform examples; remove or replace it when unrelated.
-- `raw/` is for preservation. Prefer `examples/` when copying into another repo.
-
+1. Copy only the example file or directory that matches your target workflow into `.github/workflows/`.
+2. Replace placeholder names, paths (`app/`, `cdk/`, `terraform/`, `docker/`), regions, `vars.AWS_DEPLOY_ROLE`, runner labels, and environment names.
+3. Keep top-level `permissions: { contents: read }` and grant write/OIDC permissions only on the jobs that need them.
+4. Pin actions in your target repository with `gh actions-lock --no-narrow` (or commit SHAs) rather than relying on floating major tags alone.
+5. Run `actionlint` on the copied workflow before merging.

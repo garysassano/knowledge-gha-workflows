@@ -1,5 +1,5 @@
 locals {
-  config_file  = yamldecode(file("./../repositories.yaml"))
+  config_file  = yamldecode(file("${path.module}/repositories.yaml"))
   repositories = local.config_file["repositories"]
 }
 
@@ -8,9 +8,10 @@ resource "github_repository" "this" {
 
   name               = each.key
   visibility         = try(each.value.repository_options.visibility, "private")
-  is_template        = try(each.value.repository_options.is_template, "false")
+  is_template        = try(each.value.repository_options.is_template, false)
   gitignore_template = try(each.value.repository_options.gitignore_template, null)
   license_template   = try(each.value.repository_options.license_template, null)
+
   dynamic "template" {
     for_each = try(each.value.repository_options.template, null) != null ? [each.value.repository_options.template] : []
     content {
@@ -20,7 +21,7 @@ resource "github_repository" "this" {
     }
   }
 
-  # Shared configuration
+  # Shared baseline configuration
   allow_auto_merge            = false
   allow_merge_commit          = false
   allow_rebase_merge          = false
@@ -33,7 +34,7 @@ resource "github_repository" "this" {
   has_issues                  = true
   has_projects                = true
   has_wiki                    = true
-  squash_merge_commit_message = "COMMIT_MESSAGES"
+  squash_merge_commit_message = "PR_BODY"
   squash_merge_commit_title   = "PR_TITLE"
   vulnerability_alerts        = true
 
@@ -51,15 +52,17 @@ resource "github_branch_protection" "main" {
   required_linear_history = try(each.value.main_branch_options.require_linear_history, false)
   require_signed_commits  = try(each.value.main_branch_options.require_signed_commits, false)
 
-  # Shared configuration
+  # Shared baseline protection
   allows_deletions                = false
   allows_force_pushes             = false
   enforce_admins                  = true
   require_conversation_resolution = true
+
   required_pull_request_reviews {
     dismiss_stale_reviews           = true
     required_approving_review_count = 1
   }
+
   required_status_checks {
     strict = true
   }

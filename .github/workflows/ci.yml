@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: biomejs/setup-biome@v2
+        with:
+          version: 2.6.9
+      - name: Biome
+        run: biome check .
+      - name: actionlint
+        run: |
+          if ! command -v actionlint >/dev/null 2>&1; then
+            bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+            ./actionlint .github/workflows/*.yml examples/*/*.yml
+          else
+            actionlint .github/workflows/*.yml examples/*/*.yml
+          fi
